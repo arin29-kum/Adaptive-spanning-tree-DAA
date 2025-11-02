@@ -1,0 +1,92 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+// Edge structure
+struct Edge {
+    int u, v, weight;
+    bool inMST;
+    Edge(int u, int v, int w) : u(u), v(v), weight(w), inMST(false) {}
+};
+
+// Disjoint Set Union-Find structure
+class DSU {
+    vector<int> parent, rank;
+public:
+    DSU(int n) : parent(n), rank(n, 0) {
+        for (int i = 0; i < n; ++i)
+            parent[i] = i;
+    }
+    int find(int x) {
+        if (parent[x] != x)
+            parent[x] = find(parent[x]);
+        return parent[x];
+    }
+    bool unite(int x, int y) {
+        int xr = find(x), yr = find(y);
+        if (xr == yr) return false;
+        if (rank[xr] < rank[yr]) parent[xr] = yr;
+        else {
+            parent[yr] = xr;
+            if (rank[xr] == rank[yr]) rank[xr]++;
+        }
+        return true;
+    }
+};
+
+// Main MST class with dynamic updates
+class DynamicMST {
+    vector<Edge> edges;
+    int n;
+public:
+    DynamicMST(int n) : n(n) {}
+
+    void addEdge(int u, int v, int w) {
+        edges.emplace_back(u, v, w);
+    }
+
+    int computeMST() {
+        DSU dsu(n);
+        sort(edges.begin(), edges.end(), [](const Edge &a, const Edge &b) { return a.weight < b.weight; });
+        int total = 0, count = 0;
+        for (auto &e : edges) e.inMST = false;
+        for (auto &e : edges) {
+            if (dsu.unite(e.u, e.v)) {
+                total += e.weight;
+                e.inMST = true;
+                count++;
+            }
+            if (count == n-1) break; // Early stopping for MST
+        }
+        return (count == n-1) ? total : -1; // -1 means no MST possible
+    }
+
+    void insertEdge(int u, int v, int w) {
+        addEdge(u, v, w);
+        int result = computeMST();
+        if(result == -1) cout << "Graph not connected.\n";
+        else cout << "Updated MST Weight: " << result << endl;
+    }
+
+    // TODO: Implement removeEdge(u, v, w) for full dynamic support
+};
+
+int main() {
+    int n = 5;
+    DynamicMST dmst(n);
+    dmst.addEdge(0, 1, 2);
+    dmst.addEdge(1, 2, 3);
+    dmst.addEdge(0, 2, 1);
+    dmst.addEdge(2, 3, 4);
+    dmst.addEdge(3, 4, 5);
+
+    cout << "Initial MST Weight: " << dmst.computeMST() << endl;
+
+    // Online dynamic updates
+    dmst.insertEdge(1, 4, 2); // Dynamically insert edge and update MST
+
+    // For full dynamic maintenance (supporting deletions, efficient per-update logics), further enhancements needed.
+
+    return 0;
+}
